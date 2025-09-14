@@ -28,9 +28,12 @@ mkdir -p logs
 # Function to cleanup on exit
 cleanup() {
     echo "🧹 Cleaning up..."
-    docker-compose down
+    docker compose down
     if [ ! -z "$AGENT_PID" ]; then
         kill $AGENT_PID 2>/dev/null || true
+    fi
+    if [ ! -z "$TOKEN_SERVER_PID" ]; then
+        kill $TOKEN_SERVER_PID 2>/dev/null || true
     fi
     exit 0
 }
@@ -42,7 +45,7 @@ echo ""
 echo "📦 Setting up LiveKit infrastructure..."
 
 # Start LiveKit server
-docker-compose up -d
+docker compose up -d
 
 # Wait for LiveKit to be ready
 echo "⏳ Waiting for LiveKit server to start..."
@@ -50,7 +53,7 @@ max_attempts=30
 attempt=1
 
 while [ $attempt -le $max_attempts ]; do
-    if curl -s http://localhost:7880/healthz > /dev/null 2>&1; then
+    if curl -s http://localhost:7880 > /dev/null 2>&1; then
         echo "✅ LiveKit server is ready!"
         break
     fi
@@ -83,13 +86,30 @@ echo "📦 Installing Python dependencies..."
 pip install -r agent/requirements.txt
 
 echo ""
-echo "🚀 Starting Pipecat agent..."
+echo "🚀 Starting token server..."
 
-# Start the agent in background
-cd agent
-python3 spawn_agent.py &
-AGENT_PID=$!
-cd ..
+# Start the token server in background
+python3 token_server.py &
+TOKEN_SERVER_PID=$!
+
+# Wait for token server to start
+echo "⏳ Waiting for token server to start..."
+sleep 2
+
+echo "🤖 Starting LiveKit agent..."
+
+# Try the working agent first, fallback to spawn_agent.py if needed
+if [ -f "working_agent.py" ]; then
+    python3 working_agent.py &
+    AGENT_PID=$!
+    echo "Using working_agent.py"
+else
+    cd agent
+    python3 spawn_agent.py &
+    AGENT_PID=$!
+    cd ..
+    echo "Using spawn_agent.py (fallback)"
+fi
 
 # Give agent time to connect
 sleep 3
@@ -100,6 +120,7 @@ echo "=================="
 echo ""
 echo "📋 What's running:"
 echo "   • LiveKit server at http://localhost:7880"
+echo "   • Token server at http://localhost:8080"
 echo "   • Pipecat agent (PID: $AGENT_PID)"
 echo ""
 echo "🌐 Next steps:"

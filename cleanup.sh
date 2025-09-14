@@ -8,21 +8,31 @@ echo "====================================="
 
 # Stop Docker services
 echo "🛑 Stopping Docker services..."
-docker-compose down
+docker compose down
 
 # Remove any lingering containers
 echo "🗑️  Removing containers..."
-docker-compose rm -f
+docker compose rm -f
 
 # Kill any remaining Python processes (be careful!)
-echo "🔍 Looking for Python agent processes..."
-PIDS=$(pgrep -f "spawn_agent.py")
-if [ ! -z "$PIDS" ]; then
-    echo "🛑 Stopping Python agent processes: $PIDS"
-    kill $PIDS 2>/dev/null || true
+echo "🔍 Looking for Python processes..."
+AGENT_PIDS=$(pgrep -f "spawn_agent.py")
+TOKEN_PIDS=$(pgrep -f "token_server.py")
+
+if [ ! -z "$AGENT_PIDS" ]; then
+    echo "🛑 Stopping Python agent processes: $AGENT_PIDS"
+    kill $AGENT_PIDS 2>/dev/null || true
     sleep 2
     # Force kill if still running
-    kill -9 $PIDS 2>/dev/null || true
+    kill -9 $AGENT_PIDS 2>/dev/null || true
+fi
+
+if [ ! -z "$TOKEN_PIDS" ]; then
+    echo "🛑 Stopping token server processes: $TOKEN_PIDS"
+    kill $TOKEN_PIDS 2>/dev/null || true
+    sleep 2
+    # Force kill if still running
+    kill -9 $TOKEN_PIDS 2>/dev/null || true
 fi
 
 # Optional: Clean up Python virtual environment

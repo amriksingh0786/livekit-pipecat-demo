@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   livekit:
     image: livekit/livekit-server:latest
@@ -7,11 +5,9 @@ services:
       - "7880:7880"     # HTTP API port
       - "7881:7881"     # TURN/STUN port
       - "7882:7882/udp" # RTC port range start
-    environment:
-      - LIVEKIT_CONFIG=/etc/livekit.yaml
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml
-    command: --config /etc/livekit.yaml
+    command: ["livekit-server", "--config", "/etc/livekit.yaml"]
     networks:
       - livekit-net
 

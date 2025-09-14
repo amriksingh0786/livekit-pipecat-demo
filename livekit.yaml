@@ -1,6 +1,6 @@
 port: 7880
 bind_addresses:
-  - ""
+  - "0.0.0.0"
 
 rtc:
   tcp_port: 7881
@@ -11,17 +11,12 @@ rtc:
 redis:
   address: redis:6379
 
-api:
-  api_key: devkey
-  secret_key: secret
+keys:
+  devkey: secret
 
 room:
   auto_create: true
-  enable_recording: false
 
 development: true
 
 log_level: info
-
-webhook:
-  url_prefix: http://localhost:7880

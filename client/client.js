@@ -30,30 +30,23 @@ class LiveKitDemo {
     }
     
     async generateToken() {
-        // In a real app, this would be done server-side
-        // For demo purposes, we'll use a simple token generation
-        const token = await this.createAccessToken(
-            'devkey',
-            'secret',
-            this.config.roomName,
-            `user_${Math.random().toString(36).substr(2, 9)}`
-        );
-        return token;
-    }
-    
-    async createAccessToken(apiKey, secret, roomName, identity) {
-        // Simple JWT-like token for demo (in production, use proper JWT library)
-        const payload = {
-            video: true,
-            audio: true,
-            room: roomName,
-            identity: identity,
-            exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60) // 24 hours
-        };
-        
-        // For demo purposes, we'll use a base64 encoded payload
-        // In production, use proper JWT signing with the secret
-        return btoa(JSON.stringify(payload));
+        // Get token from our token server
+        try {
+            const identity = `user_${Math.random().toString(36).substr(2, 9)}`;
+            const response = await fetch(`http://localhost:8080/token?room=${this.config.roomName}&identity=${identity}`);
+            
+            if (!response.ok) {
+                throw new Error(`Token server responded with ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Got token from server:', data.identity);
+            
+            return data.token;
+        } catch (error) {
+            console.error('Failed to get token from server:', error);
+            throw new Error('Could not authenticate with LiveKit server. Make sure the token server is running.');
+        }
     }
     
     async connect() {

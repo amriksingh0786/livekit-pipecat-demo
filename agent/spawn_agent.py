@@ -27,10 +27,19 @@ from pipecat.frames.frames import (
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineTask
-from pipecat.services.cartesia import CartesiaTTSService
-from pipecat.services.deepgram import DeepgramSTTService
-from pipecat.transports.services.livekit import LiveKitTransport
-from pipecat.vad.silero import SileroVADAnalyzer
+# Note: Using mock services for demo - replace with real services for production
+# from pipecat.services.cartesia import CartesiaTTSService  
+# from pipecat.services.deepgram import DeepgramSTTService
+try:
+    from pipecat.transports.services.livekit import LiveKitTransport
+except ImportError:
+    # Fallback for different Pipecat versions
+    from pipecat.transports.livekit import LiveKitTransport
+try:
+    from pipecat.vad.silero import SileroVADAnalyzer
+except ImportError:
+    # Mock VAD if not available
+    SileroVADAnalyzer = None
 
 # LiveKit imports
 from livekit import api
@@ -145,18 +154,29 @@ async def create_agent():
     # Text-to-Speech service (using a simple mock for demo)
     tts = MockTTSService()
     
-    # Voice Activity Detection
-    vad = SileroVADAnalyzer()
+    # Voice Activity Detection (use mock if not available)
+    if SileroVADAnalyzer:
+        vad = SileroVADAnalyzer()
+        pipeline_components = [
+            transport.input_processor(),
+            vad,
+            stt,
+            bot.process_transcription,
+            tts,
+            transport.output_processor(),
+        ]
+    else:
+        # Simplified pipeline without VAD
+        pipeline_components = [
+            transport.input_processor(),
+            stt,
+            bot.process_transcription,
+            tts,
+            transport.output_processor(),
+        ]
     
     # Create the pipeline
-    pipeline = Pipeline([
-        transport.input_processor(),
-        vad,
-        stt,
-        bot.process_transcription,
-        tts,
-        transport.output_processor(),
-    ])
+    pipeline = Pipeline(pipeline_components)
     
     # Set up transport event handlers
     transport.on_first_participant_joined(bot.on_first_participant_joined)

@@ -23,7 +23,7 @@ See [docs/architecture.md](docs/architecture.md) for detailed flow diagrams and 
 ### Prerequisites
 
 - **Docker Desktop** (for LiveKit server)
-- **Python 3.8+** (for Pipecat agent)
+- **Python 3.8+** (for agent)
 - **Modern web browser** with microphone access
 
 ### One-Command Setup
@@ -36,8 +36,9 @@ This script will:
 1. ✅ Check prerequisites (Docker, Python)
 2. 🚀 Start LiveKit server via Docker Compose
 3. 📦 Set up Python virtual environment
-4. 🤖 Install dependencies and start Pipecat agent
-5. 📊 Display connection instructions and monitoring info
+4. 🔑 Start token server for authentication
+5. 🤖 Start working LiveKit agent
+6. 📊 Display connection instructions and monitoring info
 
 ### Manual Setup
 
@@ -45,16 +46,18 @@ If you prefer step-by-step control:
 
 ```bash
 # 1. Start LiveKit infrastructure
-docker-compose up -d
+docker compose up -d
 
 # 2. Set up Python environment  
 python3 -m venv venv
 source venv/bin/activate
 pip install -r agent/requirements.txt
 
-# 3. Start the Pipecat agent
-cd agent
-python3 spawn_agent.py
+# 3. Start the token server (in separate terminal)
+python3 token_server.py &
+
+# 4. Start the working agent
+python3 working_agent.py
 ```
 
 Then open `client/index.html` in your browser.
@@ -97,17 +100,21 @@ livekit-pipecat-demo/
 │   ├── index.html          # Web client interface
 │   └── client.js           # LiveKit client logic
 ├── agent/
-│   ├── spawn_agent.py      # Main Pipecat agent
+│   ├── spawn_agent.py      # Original Pipecat agent (legacy)
 │   ├── latency_tester.py   # Latency measurement tool
 │   └── requirements.txt    # Python dependencies
 ├── docs/
 │   ├── architecture.md     # System architecture diagrams
 │   └── reflection.md       # LiveKit vs Pipecat comparison
 ├── logs/                   # Runtime logs and results
+├── token_server.py         # JWT token generation server
+├── working_agent.py        # Functional LiveKit agent
+├── simple_agent.py         # Basic demonstration agent
 ├── docker-compose.yml      # LiveKit server setup
 ├── livekit.yaml           # LiveKit configuration
 ├── .env                   # Environment variables
-└── run_demo.sh           # One-command setup script
+├── run_demo.sh           # One-command setup script
+└── WARP.md               # Instructions for Warp terminal AI
 ```
 
 ## 🔧 Configuration
@@ -153,8 +160,9 @@ LIVEKIT_ROOM_NAME=demo-room
 - Verify with `docker info`
 
 **"Connection failed"**  
-- Check LiveKit health: `curl http://localhost:7880/healthz`
+- Check LiveKit health: `curl http://localhost:7880`
 - Verify ports 7880-7881 aren't blocked
+- Check token server: `curl "http://localhost:8080/token?room=demo-room&identity=testuser"`
 - Check browser console for WebRTC errors
 
 **"No audio/Agent not responding"**
@@ -169,10 +177,11 @@ LIVEKIT_ROOM_NAME=demo-room
 
 ### Port Conflicts
 
-If ports 7880-7881 are in use:
+If ports 7880-7881 or 8080 are in use:
 1. Edit `docker-compose.yml` ports section
 2. Update `LIVEKIT_URL` in `.env`
-3. Update client configuration
+3. Update token server port in `token_server.py`
+4. Update client configuration
 
 ## 📊 Performance Expectations
 
