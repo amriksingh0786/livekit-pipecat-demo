@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveKit + Pipecat Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 16px;
+        }
+        
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #0056b3;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .latency-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        
+        .latency-info h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        
+        .participants {
+            margin-top: 20px;
+        }
+        
+        .participant {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LiveKit + Pipecat Demo</h1>
+        <p>This demo shows LiveKit routing media with a Pipecat agent responding.</p>
+        
+        <div class="controls">
+            <button id="connectBtn">Connect to Room</button>
+            <button id="disconnectBtn" disabled>Disconnect</button>
+            <button id="testLatencyBtn" disabled>Test Latency (Beep)</button>
+        </div>
+        
+        <div id="status" class="status disconnected">
+            Status: Disconnected
+        </div>
+        
+        <div class="latency-info">
+            <h3>Latency Measurement</h3>
+            <p>Click "Test Latency" to measure mouth-to-ear latency with a beep sound.</p>
+            <div id="latencyResults">
+                <p>No measurements yet</p>
+            </div>
+        </div>
+        
+        <div class="participants">
+            <h3>Participants</h3>
+            <div id="participantList">
+                <p>No participants</p>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>Instructions</h3>
+            <ol>
+                <li>Start LiveKit server: <code>docker-compose up</code></li>
+                <li>Start Pipecat agent: <code>python agent/spawn_agent.py</code></li>
+                <li>Click "Connect to Room" to join</li>
+                <li>Speak into your microphone - the agent should echo with "...got it!"</li>
+                <li>Try interrupting the agent (barge-in test)</li>
+                <li>Use "Test Latency" to measure response time</li>
+            </ol>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/livekit-client@2.0.7/dist/livekit-client.umd.js"></script>
+    <script src="client.js"></script>
+</body>
+</html>
